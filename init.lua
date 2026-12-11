@@ -55,6 +55,11 @@ do
   vim.o.scrolloff = 15
   vim.o.confirm = true
 
+  vim.o.tabstop = 4
+  vim.o.softtabstop = 4
+  vim.o.shiftwidth = 4
+  vim.o.expandtab = true
+
   -- [[ Basic Keymaps ]]
   --  See `:help vim.keymap.set()`
 
@@ -100,10 +105,12 @@ do
   --  Use CTRL+<hjkl> to switch between windows
   --
   --  See `:help wincmd` for a list of all window commands
-  vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
-  vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
-  vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
-  vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
+  --
+  -- Commented for the vim-tmux-navigator
+  -- vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
+  -- vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
+  -- vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
+  -- vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
   -- NOTE: Some terminals have colliding keymaps or are not able to send distinct keycodes
   -- vim.keymap.set("n", "<C-S-h>", "<C-w>H", { desc = "Move window to the left" })
@@ -176,8 +183,8 @@ local function gh(repo) return 'https://github.com/' .. repo end
 -- guess-indent, gitsigns, which-key, colorscheme, todo-comments, mini modules
 -- ============================================================
 do
-  vim.pack.add { gh 'nmac427/guess-indent.nvim' }
-  require('guess-indent').setup {}
+  -- vim.pack.add { gh 'nmac427/guess-indent.nvim' }
+  -- require('guess-indent').setup {}
 
   if vim.g.have_nerd_font then vim.pack.add { gh 'nvim-tree/nvim-web-devicons' } end
 
@@ -206,14 +213,17 @@ do
     },
   }
 
-  -- vim.pack.add { gh 'NeogitOrg/neogit' }
-  -- require('neogit').setup {
-  --   -- You can pass custom options here later if you want
-  --   kind = 'tab', -- Opens neogit in a new tab page
-  -- }
-  --
+  -- Neogit
+  vim.pack.add { gh 'NeogitOrg/neogit' }
+  require('neogit').setup {
+    -- You can pass custom options here later if you want
+    kind = 'tab', -- Opens neogit in a new tab page
+  }
   -- Add a handy keymap to open Neogit status screen
-  -- vim.keymap.set('n', '<leader>ng', '<cmd>Neogit<CR>', { desc = '[N]eo[g]it status' })
+  vim.keymap.set('n', '<leader>ng', '<cmd>Neogit<CR>', { desc = '[N]eo[g]it status' })
+
+  vim.pack.add { gh 'christoomey/vim-tmux-navigator' }
+
 
   -- [[ Colorscheme ]]
   -- You can easily change to a different colorscheme.
@@ -222,26 +232,28 @@ do
   --
   -- If you want to see what colorschemes are already installed, you can use `:Telescope colorscheme`.
 
-  -- vim.pack.add { gh "ellisonleao/gruvbox.nvim" }
-  vim.pack.add({
-    { src = 'https://gitlab.com/motaz-shokry/gruvbox.nvim.git' }
+  -- Everforest Theme Setup
+  vim.pack.add { gh "neanias/everforest-nvim" }
+  require("everforest").setup({
+    background = "hard",
   })
-  require("gruvbox").setup({
-    variant = "hard",
-
-    enable = {
-      devicons = true,
-    },
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    pattern = "everforest",
+    callback = function()
+      local bg = tonumber("1E2326", 16)  -- 0x1E2326
+      for _, group in ipairs({
+        "Normal", "NormalNC", "SignColumn",
+        "LineNr", "FoldColumn", "EndOfBuffer",
+      }) do
+        local hl = vim.api.nvim_get_hl(0, { name = group, link = false }) --[[@as vim.api.keyset.highlight]]
+        hl.bg = bg
+        if group == "EndOfBuffer" then hl.fg = bg end
+        vim.api.nvim_set_hl(0, group, hl)
+      end
+    end,
   })
-  vim.cmd.colorscheme "gruvbox"
+  vim.cmd.colorscheme("everforest")
 
-  -- ---@diagnostic disable-next-line: missing-fields
-  -- require('tokyonight').setup {
-  --   styles = {
-  --     comments = { italic = false }, -- Disable italics in comments
-  --   },
-  -- }
-  --
 
   vim.pack.add { gh 'folke/todo-comments.nvim' }
   require('todo-comments').setup { signs = false }
@@ -279,6 +291,7 @@ do
   -- ... and there is more!
   --  Check out: https://github.com/nvim-mini/mini.nvim
 
+
   vim.pack.add { gh 'vyfor/cord.nvim' }
   require('cord').setup {
     display = {
@@ -304,6 +317,27 @@ do
       }
     },
   }
+
+
+  vim.pack.add { gh "ajbucci/ipynb.nvim" }
+  require("ipynb").setup {
+    kernel = {
+      python_path = "/home/ahmet/.venvs/pywrf/bin/python",
+    },
+    keymaps = {
+      next_cell = "J",
+      prev_cell = "K",
+    },
+  }
+
+  vim.pack.add { gh "folke/snacks.nvim" }
+  require("snacks").setup {}
+
+  -- vim.pack.add { gh "dccsillag/magma-nvim" }
+  -- require("cord").setup {}
+  --
+  -- vim.pack.add { gh "neovim/pynvim" }
+  -- require("cord").setup {} 
 end
 
 
@@ -500,6 +534,7 @@ do
       --
       -- When you move your cursor, the highlights will be cleared (the second autocommand).
       local client = vim.lsp.get_client_by_id(event.data.client_id)
+      if client and client.name == 'ruff' then client.server_capabilities.hoverProvider = false end
       if client and client:supports_method('textDocument/documentHighlight', event.buf) then
         local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
         vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
@@ -538,9 +573,10 @@ do
   --  See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
   local servers = {
+    pyrefly = {},
+    ruff = {},
     -- clangd = {},
     -- gopls = {},
-    -- pyright = {},
     -- rust_analyzer = {},
     --
     -- Some languages (like typescript) have entire language plugins that can be useful:
@@ -605,6 +641,7 @@ do
   -- You can press `g?` for help in this menu.
   local ensure_installed = vim.tbl_keys(servers or {})
   vim.list_extend(ensure_installed, {
+    "markdownlint"
     -- You can add other tools here that you want Mason to install
   })
 
@@ -644,7 +681,7 @@ do
     formatters_by_ft = {
       -- rust = { 'rustfmt' },
       -- Conform can also run multiple formatters sequentially
-      -- python = { "isort", "black" },
+      python = { "ruff_organize_imports", "ruff_format" },
       --
       -- You can use 'stop_after_first' to run the first available formatter from the list
       -- javascript = { "prettierd", "prettier", stop_after_first = true },
@@ -699,6 +736,7 @@ do
       --
       -- See `:help blink-cmp-config-keymap` for defining your own keymap
       preset = 'default',
+      ['<C-CR>'] = { 'select_and_accept', 'fallback'},
 
       -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
       --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
@@ -717,7 +755,7 @@ do
     },
 
     sources = {
-      default = { 'lsp', 'path', 'snippets' },
+      default = { 'lsp', 'path', 'snippets', 'buffer' },
     },
 
     snippets = { preset = 'luasnip' },
@@ -750,7 +788,7 @@ do
   vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter', version = 'main' } }
 
   -- Ensure basic parsers are installed
-  local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
+  local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'python', 'query', 'vim', 'vimdoc' }
   require('nvim-treesitter').install(parsers)
 
   ---@param buf integer
@@ -799,6 +837,40 @@ do
 end
 
 -- ============================================================
+-- SECTION 8b: PYTHON DEBUGGING
+-- nvim-dap, dap-ui, dap-python (debugpy lives in ~/.venv)
+-- ============================================================
+do
+  vim.pack.add {
+    gh 'mfussenegger/nvim-dap',
+    gh 'nvim-neotest/nvim-nio', -- required by nvim-dap-ui
+    gh 'rcarriga/nvim-dap-ui',
+    gh 'mfussenegger/nvim-dap-python',
+  }
+
+  local dap = require 'dap'
+  local dapui = require 'dapui'
+  dapui.setup()
+
+  -- Open/close the UI automatically with the debug session
+  dap.listeners.after.event_initialized['dapui_config'] = dapui.open
+  dap.listeners.before.event_terminated['dapui_config'] = dapui.close
+  dap.listeners.before.event_exited['dapui_config'] = dapui.close
+
+  -- Python that has debugpy installed
+  require('dap-python').setup '/home/ahmet/.venv/bin/python'
+
+  vim.keymap.set('n', '<leader>db', dap.toggle_breakpoint, { desc = '[D]ebug: toggle [B]reakpoint' })
+  vim.keymap.set('n', '<leader>dB', function() dap.set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = '[D]ebug: conditional [B]reakpoint' })
+  vim.keymap.set('n', '<leader>dc', dap.continue, { desc = '[D]ebug: start / [C]ontinue' })
+  vim.keymap.set('n', '<leader>dn', dap.step_over, { desc = '[D]ebug: step over ([N]ext)' })
+  vim.keymap.set('n', '<leader>di', dap.step_into, { desc = '[D]ebug: step [I]nto' })
+  vim.keymap.set('n', '<leader>do', dap.step_out, { desc = '[D]ebug: step [O]ut' })
+  vim.keymap.set('n', '<leader>du', dapui.toggle, { desc = '[D]ebug: toggle [U]I' })
+  vim.keymap.set('n', '<leader>dt', function() require('dap-python').test_method() end, { desc = '[D]ebug: [T]est method' })
+end
+
+-- ============================================================
 -- SECTION 9: OPTIONAL EXAMPLES / NEXT STEPS
 -- kickstart.plugins.* examples
 -- ============================================================
@@ -824,9 +896,9 @@ do
   --  Uncomment the following line and add your plugins to `lua/custom/plugins/*.lua` to get going.
   -- require 'custom.plugins'
 
-  vim.pack.add { gh 'wassup05/fortran.nvim' }
-  require('fortran').setup {
-  }
+  -- vim.pack.add { gh 'wassup05/fortran.nvim' }
+  -- require('fortran').setup {
+  -- }
 end
 
 -- The line beneath this is called `modeline`. See `:help modeline`
